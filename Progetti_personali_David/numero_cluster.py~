@@ -1,0 +1,10 @@
+import matplolib.pyplot as plt
+import numpy as np
+
+s,n_s = np.loadtxt("numero_cluster.dat", unpack = True)
+
+plt.plot(s,n_s)
+plt.xscale("log")
+plt.yscale("log")
+plt.xlabel("taglia")
+plt.ylabel(r"$n_{s}$ (media cluster)")

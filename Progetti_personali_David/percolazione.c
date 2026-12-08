@@ -12,7 +12,7 @@ typedef struct sito {
 
 void aggiungi_in_coda(Sito **coda, Sito *nuovo);
 
-int esplora_cluster(Sito *reticolo, Sito *testa, int L, int id);
+int esplora_cluster(Sito *reticolo, Sito *testa, int L, int id, int *percola);
 
 int main(int argc, char *argv[]){
   //Primo step, generazione del campo
@@ -20,32 +20,50 @@ int main(int argc, char *argv[]){
   srand48(time(NULL));
   int L = atoi(argv[1]);
   double p = atof(argv[2]); // Dopo mi servirà fare un ciclo sulle p?
+  int nsteps = atoi(argv[3]);
+  int percola;
+  
+  
+  //Definisco un istogramma per i conteggi
+  int *numero_cluster = calloc(L*L +1, sizeof(int));
+  int *non_percolanti = calloc(L*L +1, sizeof(int));
+  int *percolanti = calloc(L*L +1, sizeof(int));
+  
   
   //definizione del sito
-  Sito *reticolo = malloc(L * L * sizeof(Sito)); // Con questo io sto creando una array di strutture 
-  for (int j = 0; j < L; j++){
-    for(int i = 0; i < L; i++){
-      int idx = i + j * L;
-      reticolo[idx].i = i;
-      reticolo[idx].j = j;
-      reticolo[idx].occupato = (drand48() < p);
-      reticolo[idx].cluster_id = -1; // Questo serve a dire che in ogni indice del reticolo non è controllato
-      reticolo[idx].next = NULL;
+  Sito *reticolo = malloc(L * L * sizeof(Sito)); // Con questo io sto creando una array di strutture
+  for(int n = 0; n < nsteps; n++){
+    for (int j = 0; j < L; j++){
+      for(int i = 0; i < L; i++){
+	int idx = i + j * L;
+	reticolo[idx].i = i;
+	reticolo[idx].j = j;
+	reticolo[idx].occupato = (drand48() < p);
+	reticolo[idx].cluster_id = -1; // Questo serve a dire che in ogni indice del reticolo non è controllato
+	reticolo[idx].next = NULL;
+      }
+    }
+    //Inizializzazione del reticolo terminata
+    
+    //Parto con l'implementazione dell'algoritmo flood fill
+    int id = 0; // Mi serve per fare i conteggi
+    for(int idx = 0; idx < L * L; idx++){
+      if(reticolo[idx].occupato == 1 && reticolo[idx].cluster_id == -1){
+	id++;
+	int taglia = esplora_cluster(reticolo, &reticolo[idx], L ,id,&percola);
+	//fprintf(stderr, "La taglia del cluster %d\n",taglia);
+	numero_cluster[taglia]++;
+	
+	if(percola != 1){
+	  non_percolanti[taglia]++;
+	}else{
+	  percolanti[taglia]++;
+	}
+      }
     }
   }
-  //Inizializzazione del reticolo terminata
-  
-  //Parto con l'implementazione dell'algoritmo flood fill
-  int id = 0; // Mi serve per fare i conteggi
-  for(int idx = 0; idx < L * L; idx++){
-    if(reticolo[idx].occupato == 1 && reticolo[idx].cluster_id == -1){
-      id++;
-      int taglia = esplora_cluster(reticolo, &reticolo[idx], L ,id);
-      fprintf(stderr, "La taglia del cluster %d\n",taglia);
-    }
-  }
-
   //Stampa della tabella
+  /*
   for(int j = 0; j < L; j++){
     for(int i = 0; i < L ; i++){
       int idx = i + j * L;
@@ -53,9 +71,20 @@ int main(int argc, char *argv[]){
     }
     fprintf(stdout,"\n");
   }
-
+  */
+  
+  //Stampa dell'istogramma per il grafico
+  for (int t = 0; t < L * L + 1 ; t++){
+    if(numero_cluster[t] != 0){
+      fprintf(stdout, "%i %lf\n",t, numero_cluster[t] / ((double) nsteps));
+    }
+  }
+  
   //Libera  memoria
   free(reticolo);
+  free(numero_cluster);
+  free(non_percolanti);
+  free(percolanti);
 }
 
 ///////
@@ -67,26 +96,36 @@ void aggiungi_in_coda(Sito **coda, Sito *nuovo) {
     *coda = nuovo;
 }
 
-int esplora_cluster(Sito *reticolo, Sito *testa, int L, int id) {
+int esplora_cluster(Sito *reticolo, Sito *testa, int L, int id, int *percola) {
     Sito *coda = testa;
     int taglia = 0;
+
+    //definisco le condizioni particolari per trovare i cluster percolanti
+    int destra = 0, sinistra = 0;
+    int alto = 0, basso = 0;
 
     testa->cluster_id = id;
     testa->next = NULL;
 
+    
     for(Sito *corrente = testa; corrente != NULL; corrente = corrente->next) {
         taglia++;
 
 	//        int idx = corrente - reticolo; // posizione del sito corrente nell'array
 
         // i quattro primi vicini: sinistra, destra, sopra, sotto
+	if (corrente->i == 0) sinistra = 1; 
+	if (corrente->i == L - 1) destra = 1;
+	if (corrente->j == 0) alto = 1;
+	if (corrente->j == L - 1) basso = 1; 
+       
         int di[4] = {-1, +1,  0,  0};
         int dj[4] = { 0,  0, -1, +1};
 
         for(int k = 0; k < 4; k++) {
             int vi = corrente->i + di[k];
             int vj = corrente->j + dj[k];
-
+	    
             // scartiamo i vicini fuori dal reticolo
             if(vi < 0 || vi >= L || vj < 0 || vj >= L) {
                 continue;
@@ -100,6 +139,8 @@ int esplora_cluster(Sito *reticolo, Sito *testa, int L, int id) {
             }
         }
     }
+    
+    *percola = (basso == 1 && alto == 1) || (destra == 1 && sinistra == 1);
 
     return taglia;
 }

@@ -19,9 +19,10 @@ int main(int argc, char *argv[]){
   //Definizioni delle variabili utili
   srand48(time(NULL));
   int L = atoi(argv[1]);
-  double p = atof(argv[2]); // Dopo mi servirà fare un ciclo sulle p?
-  int nsteps = atoi(argv[3]);
+  double p = 0.01;
+  int nsteps = atoi(argv[2]);
   int percola;
+ 
   
   
   //Definisco un istogramma per i conteggi
@@ -32,52 +33,62 @@ int main(int argc, char *argv[]){
   
   //definizione del sito
   Sito *reticolo = malloc(L * L * sizeof(Sito)); // Con questo io sto creando una array di strutture
-  for(int n = 0; n < nsteps; n++){
-    for (int j = 0; j < L; j++){
-      for(int i = 0; i < L; i++){
-	int idx = i + j * L;
-	reticolo[idx].i = i;
-	reticolo[idx].j = j;
-	reticolo[idx].occupato = (drand48() < p);
-	reticolo[idx].cluster_id = -1; // Questo serve a dire che in ogni indice del reticolo non è controllato
-	reticolo[idx].next = NULL;
-      }
-    }
-    //Inizializzazione del reticolo terminata
-    
-    //Parto con l'implementazione dell'algoritmo flood fill
-    int id = 0; // Mi serve per fare i conteggi
-    for(int idx = 0; idx < L * L; idx++){
-      if(reticolo[idx].occupato == 1 && reticolo[idx].cluster_id == -1){
-	id++;
-	int taglia = esplora_cluster(reticolo, &reticolo[idx], L ,id,&percola);
-	//fprintf(stderr, "La taglia del cluster %d\n",taglia);
-	numero_cluster[taglia]++;
-	
-	if(percola != 1){
-	  non_percolanti[taglia]++;
-	}else{
-	  percolanti[taglia]++;
+  while(p < 1){
+    int n_percola = 0;
+    for(int n = 0; n < nsteps; n++){
+      for (int j = 0; j < L; j++){
+	for(int i = 0; i < L; i++){
+	  int idx = i + j * L;
+	  reticolo[idx].i = i;
+	  reticolo[idx].j = j;
+	  reticolo[idx].occupato = (drand48() < p);
+	  reticolo[idx].cluster_id = -1; // Questo serve a dire che in ogni indice del reticolo non è controllato
+	  reticolo[idx].next = NULL;
 	}
       }
+      //Inizializzazione del reticolo terminata
+    
+      //Parto con l'implementazione dell'algoritmo flood fill
+      int id = 0; // Mi serve per fare i conteggi
+      int verifica_percola = 0; // Mi serve per verificare se un cluster percola oppure no (non fare doppi conteggi)
+      for(int idx = 0; idx < L * L; idx++){
+	
+	if(reticolo[idx].occupato == 1 && reticolo[idx].cluster_id == -1){
+	  id++;
+	  int taglia = esplora_cluster(reticolo, &reticolo[idx], L ,id,&percola);
+	  //fprintf(stderr, "La taglia del cluster %d\n",taglia);
+	  numero_cluster[taglia]++;
+	  
+	  if(percola != 1){
+	    non_percolanti[taglia]++;
+	  }else{
+	    percolanti[taglia]++;
+	    verifica_percola = 1;
+	  }
+
+	}
+
+      }
+      if (verifica_percola == 1){
+	n_percola++;
+      }
     }
-  }
-  //Stampa della tabella
-  /*
-  for(int j = 0; j < L; j++){
-    for(int i = 0; i < L ; i++){
+    //Stampa della tabella
+    /*
+      for(int j = 0; j < L; j++){
+      for(int i = 0; i < L ; i++){
       int idx = i + j * L;
       fprintf(stdout,"%i\t",reticolo[idx].cluster_id);
-    }
-    fprintf(stdout,"\n");
-  }
-  */
-  
-  //Stampa dell'istogramma per il grafico
-  for (int t = 0; t < L * L + 1 ; t++){
-    if(numero_cluster[t] != 0){
-      fprintf(stdout, "%i %lf\n",t, numero_cluster[t] / ((double) nsteps));
-    }
+      }
+      fprintf(stdout,"\n");
+      }
+    */
+    
+    //Stampa probabilità
+    
+    fprintf(stdout, "%lf %lf\n",p, n_percola / ((double) nsteps));
+    
+    p += 0.02;
   }
   
   //Libera  memoria
